@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:16:22.581+02:00",
+  "title": "Design System: Reece Will Associates Casework",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "primary",
+        "displayName": "Deep Spruce",
+        "purpose": "Staff navigation and primary actions."
+      },
+      "signal-lime": {
+        "role": "secondary",
+        "displayName": "Signal Lime",
+        "purpose": "Selected and directional states."
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Pale Workground",
+        "purpose": "Main application background."
+      }
+    },
+    "shadows": [
+      {
+        "name": "notification-popover",
+        "value": "0 14px 36px rgba(27,51,43,.15)",
+        "purpose": "Separate the notification panel from the sticky header."
+      },
+      {
+        "name": "matter-detail-panel",
+        "value": "-14px 0 40px rgba(18,43,35,.12)",
+        "purpose": "Separate the matter details layer from the workspace."
+      },
+      {
+        "name": "dialog",
+        "value": "0 20px 60px rgba(18,43,35,.2)",
+        "purpose": "Separate modal actions from the underlying workspace."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "0.14s ease",
+        "purpose": "Compact hover feedback for controls."
+      },
+      {
+        "name": "detail-panel-entry",
+        "value": "0.25s cubic-bezier(.2,.8,.2,1)",
+        "purpose": "One short directional entrance for contextual matter details."
+      }
+    ],
+    "breakpoints": [
+      { "name": "wide", "value": "1120px" },
+      { "name": "stacked", "value": "900px" },
+      { "name": "mobile", "value": "680px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Use for the single most important action in a local workflow.",
+      "html": "<button class=\"button-primary\" type=\"button\">New matter</button>",
+      "css": ".button-primary { height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: 4px; color: #f4f8f6; background: #183c38; font-size: 10px; font-weight: 600; } .button-primary:hover { background: #24544a; transform: translateY(-1px); }"
+    },
+    {
+      "name": "Matter status",
+      "kind": "chip",
+      "description": "A text-labeled status with an accompanying dot.",
+      "html": "<span class=\"status-pill status-active\"><span></span>Active</span>",
+      "css": ".status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 3px; font-size: 8px; font-weight: 600; } .status-active { color: #487457; background: #edf5ed; } .status-active > span { width: 5px; height: 5px; border-radius: 50%; background: #6ea26f; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Matter Route",
+    "overview": "The interface turns matter movement into a navigable work route: ownership, next action, milestone, and publication boundary stay legible in the same workspace. The staff experience uses a persistent spruce rail and a pale, low-noise work surface; the client preview simplifies the same record to progress and intentionally published updates. The system favors operational clarity over decoration, with signal-lime used for selected navigation and small progress cues.",
+    "keyCharacteristics": [
+      "Deep spruce navigation rail",
+      "Pale green-gray and white work surfaces",
+      "System sans-serif typography",
+      "Matter route and publication boundary cues"
+    ],
+    "rules": [
+      {
+        "name": "The Publication Boundary Rule",
+        "body": "Client-visible state must be distinguishable from staff-only information; do not rely on color alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Signal Rule",
+        "body": "Lime highlights direction and selected state; it is not a substitute for readable labels or focus.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep staff ownership, due work, status, and next milestone easy to scan.",
+      "Do pair client-visible and staff-only information with clear words and intentional actions.",
+      "Do preserve visible keyboard focus and respect reduced-motion preferences."
+    ],
+    "donts": [
+      "Don't imply that the local browser prototype enforces access control or protects confidential records.",
+      "Don't show staff-only notes or task details in client-facing presentations.",
+      "Don't present sample milestones as legal advice or service promises."
+    ]
+  }
+}
