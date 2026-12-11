@@ -1,4 +1,6 @@
-# Project report — Reece Will Associates Casework
+# Historical project report — Reece Will Associates Casework
+
+> This report documents an earlier legal-casework prototype direction. The current preview is for Reece Will Associates' accounting and advisory services; see [PRODUCT.md](PRODUCT.md) and [README.md](README.md) for the current scope.
 
 **Status:** stakeholder-demo MVP  
 **Project context:** New project scaffold created in an empty folder; no incumbent website source was available to upgrade.  

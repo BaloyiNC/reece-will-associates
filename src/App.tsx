@@ -27,21 +27,22 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { initialMatters, lawyers } from "./data";
+import { advisers, initialMatters } from "./data";
+import LandingPage from "./LandingPage";
 import type { AppSection, Matter, MatterStatus, MatterTask } from "./types";
 
-const STORAGE_KEY = "reece-will-casework-demo-v1";
-const stages = ["Intake", "Preparation", "Review", "Negotiation", "Complete"];
+const STORAGE_KEY = "reece-will-accounting-demo-v1";
+const stages = ["Onboarding", "Processing", "Review", "Client action", "Complete"];
 const statuses: MatterStatus[] = [
   "Active",
-  "Awaiting client",
+  "Awaiting records",
   "In review",
   "On hold",
   "Completed",
 ];
 const navigation: { name: AppSection; icon: typeof LayoutDashboard }[] = [
   { name: "Overview", icon: LayoutDashboard },
-  { name: "Matters", icon: BriefcaseBusiness },
+  { name: "Engagements", icon: BriefcaseBusiness },
   { name: "Tasks", icon: ClipboardList },
   { name: "Client updates", icon: MessageSquareText },
   { name: "Reports", icon: FileText },
@@ -147,12 +148,12 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function App() {
+function WorkspaceApp({ initialClientView }: { initialClientView: boolean }) {
   const [stored] = useState(readDemoData);
   const [matters, setMatters] = useState(stored.matters);
   const [storageWarning, setStorageWarning] = useState(stored.warning);
   const [section, setSection] = useState<AppSection>("Overview");
-  const [isClientView, setIsClientView] = useState(false);
+  const [isClientView, setIsClientView] = useState(initialClientView);
   const [selectedClient, setSelectedClient] = useState(stored.matters[0]?.client ?? "");
   const [selectedMatterId, setSelectedMatterId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -212,7 +213,7 @@ function App() {
   const visibleMatters = isClientView ? clientMatters : matters;
   const selectedMatter = matters.find((matter) => matter.id === selectedMatterId) ?? null;
   const allTasks = matters.flatMap((matter) =>
-    matter.tasks.map((task) => ({ ...task, matter, lawyer: matter.lawyer })),
+    matter.tasks.map((task) => ({ ...task, matter, adviser: matter.adviser })),
   );
   const openTasks = allTasks.filter((task) => !task.done);
   const dueSoon = openTasks
@@ -225,8 +226,8 @@ function App() {
       matter.reference,
       matter.title,
       matter.client,
-      matter.lawyer,
-      matter.area,
+      matter.adviser,
+      matter.service,
     ]
       .join(" ")
       .toLowerCase()
@@ -265,7 +266,7 @@ function App() {
           id: `update-${Date.now()}`,
           message,
           publishedAt: new Date().toISOString(),
-          author: "Elena Carter",
+          author: "Thandi Mokoena",
         },
         ...current.updates,
       ],
@@ -281,31 +282,31 @@ function App() {
     const formData = new FormData(event.currentTarget);
     const title = String(formData.get("title") ?? "").trim();
     const client = String(formData.get("client") ?? "").trim();
-    const area = String(formData.get("area") ?? "General");
-    const lawyer = String(formData.get("lawyer") ?? lawyers[0]);
+    const service = String(formData.get("service") ?? "Accounting");
+    const adviser = String(formData.get("adviser") ?? advisers[0]);
     const due = String(formData.get("due") ?? "");
     if (!title || !client || !due) return;
-    const lawyerInitials = initials(lawyer);
+    const adviserInitials = initials(adviser);
     const matter: Matter = {
-      id: `matter-${Date.now()}`,
+      id: `engagement-${Date.now()}`,
       reference: `RW-26-${String(40 + matters.length + 1).padStart(3, "0")}`,
       title,
       client,
       clientInitials: initials(client),
-      area,
-      lawyer,
-      lawyerInitials,
+      service,
+      adviser,
+      adviserInitials,
       status: "Active",
-      stage: "Intake",
-      nextMilestone: "Initial review",
+      stage: "Onboarding",
+      nextMilestone: "Initial records review",
       milestoneAt: new Date(`${due}T12:00:00`).toISOString(),
       progress: 10,
       lastTouched: new Date().toISOString(),
-      internalNote: "New demo matter. Add staff-only notes after confirming scope.",
+      internalNote: "New demo engagement. Add staff-only notes after confirming scope.",
       tasks: [
         {
           id: `task-${Date.now()}`,
-          title: "Complete initial review",
+          title: "Review initial records",
           dueAt: new Date(`${due}T12:00:00`).toISOString(),
           done: false,
         },
@@ -315,17 +316,17 @@ function App() {
     setMatters((current) => [matter, ...current]);
     setShowNewMatter(false);
     setSelectedMatterId(matter.id);
-    setToast("Demo matter added. It is stored only in this browser.");
+    setToast("Demo engagement added. It is stored only in this browser.");
   }
 
   function exportReport() {
-    const header = ["Reference", "Matter", "Client", "Area", "Assigned lawyer", "Status", "Next milestone"];
+    const header = ["Reference", "Engagement", "Client", "Service", "Assigned adviser", "Status", "Next milestone"];
     const rows = visibleMatters.map((matter) => [
       matter.reference,
       matter.title,
       matter.client,
-      matter.area,
-      matter.lawyer,
+      matter.service,
+      matter.adviser,
       matter.status,
       matter.nextMilestone,
     ]);
@@ -334,10 +335,10 @@ function App() {
       .join("\r\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    link.download = "reece-will-demo-matters.csv";
+    link.download = "reece-will-demo-engagements.csv";
     link.click();
     URL.revokeObjectURL(link.href);
-    setToast("Synthetic matter report downloaded.");
+    setToast("Synthetic engagement report downloaded.");
   }
 
   function openUpdateFor(matter: Matter) {
@@ -354,18 +355,18 @@ function App() {
     setToast("Demo data reset.");
   }
 
-  const pageTitle = isClientView ? "Your case" : section;
+  const pageTitle = isClientView ? "Your services" : section;
   const pageSubtitle = isClientView
-    ? "A clear view of your matter and updates from your legal team."
+    ? "A clear view of your services and updates from your accounting team."
     : section === "Overview"
-      ? "Your casework, next steps and client communication in one place."
-      : section === "Matters"
-        ? "Every open matter, its owner and the next milestone."
+      ? "Client services, upcoming work and updates in one place."
+      : section === "Engagements"
+        ? "Every active client engagement, its owner and next milestone."
         : section === "Tasks"
-          ? "A practical queue of work across your matters."
+          ? "A practical queue of work across client engagements."
           : section === "Client updates"
             ? "Only updates intentionally shared with clients appear here."
-            : "A simple operational snapshot of this demo workspace.";
+            : "A simple operational snapshot of this accounting workspace demo.";
 
   return (
     <div className={`app-shell ${isClientView ? "client-mode" : ""}`}>
@@ -392,7 +393,7 @@ function App() {
         {isClientView ? (
           <div className="portal-banner">
             <span className="live-dot" />
-            CLIENT PORTAL PREVIEW
+            CLIENT PREVIEW · DEMO ONLY
           </div>
         ) : (
           <>
@@ -427,7 +428,7 @@ function App() {
           {isClientView ? (
             <div className="client-support">
               <CircleHelp size={17} />
-              <span>Need help?<br /><strong>Contact your legal team</strong></span>
+              <span>Need help?<br /><strong>Contact your accounting team</strong></span>
             </div>
           ) : (
             <div className="team-card">
@@ -437,20 +438,20 @@ function App() {
                 <button type="button" className="subtle-icon" aria-label="Team settings"><Settings2 size={15} /></button>
               </div>
               <div className="team-person">
-                <span className="avatar avatar-lime">EC</span>
-                <span><strong>Elena Carter</strong><small>Senior associate</small></span>
+                <span className="avatar avatar-lime">TM</span>
+                <span><strong>Thandi Mokoena</strong><small>Accounting adviser</small></span>
                 <span className="presence-dot" title="Available" />
               </div>
               <div className="team-person">
-                <span className="avatar avatar-blue">DB</span>
-                <span><strong>Daniel Brooks</strong><small>Associate</small></span>
+                <span className="avatar avatar-blue">AP</span>
+                <span><strong>Arjun Patel</strong><small>Tax adviser</small></span>
                 <span className="presence-dot" title="Available" />
               </div>
             </div>
           )}
           <div className="sidebar-footer">
             <ShieldCheck size={14} />
-            <span>{isClientView ? "Private client view" : "Staff workspace"}</span>
+            <span>{isClientView ? "Sample client view" : "Staff workspace"}</span>
             <span className="footer-separator">·</span>
             <span>Demo only</span>
           </div>
@@ -469,15 +470,15 @@ function App() {
           </button>
           <div className="breadcrumb">
             <span>Workspace</span><span className="crumb-slash">/</span>
-            <strong>{isClientView ? "Client portal" : section}</strong>
+            <strong>{isClientView ? "Client preview" : section}</strong>
           </div>
           <div className="topbar-actions">
             <label className="search-field">
               <Search size={16} aria-hidden="true" />
-              <span className="sr-only">Search matters and clients</span>
+              <span className="sr-only">Search engagements and clients</span>
               <input
                 type="search"
-                placeholder="Search matters..."
+                placeholder="Search engagements..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -534,10 +535,10 @@ function App() {
               aria-label={isClientView ? "Switch to staff view" : "Switch to client portal preview"}
             >
               <span className={`avatar ${isClientView ? "avatar-client" : "avatar-lime"}`}>
-                {isClientView ? initials(selectedClient || "ME") : "EC"}
+                {isClientView ? initials(selectedClient || "NF") : "TM"}
               </span>
               <span className="view-identity">
-                <strong>{isClientView ? selectedClient : "Elena Carter"}</strong>
+                <strong>{isClientView ? selectedClient : "Thandi Mokoena"}</strong>
                 <small>{isClientView ? "Client preview" : "Staff view"}</small>
               </span>
               <ChevronDown size={15} />
@@ -552,9 +553,9 @@ function App() {
                 <span className="date-mark" />
                 {new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date())}
                 <span className="date-separator">·</span>
-                <span>{isClientView ? "Portal access" : "Firm operations"}</span>
+                <span>{isClientView ? "Preview access" : "Firm operations"}</span>
               </div>
-              <h1>{isClientView ? `Welcome, ${selectedClient.split(" ")[0]}` : section === "Overview" ? "Good morning, Elena" : pageTitle}</h1>
+              <h1>{isClientView ? `Welcome, ${selectedClient.split(" ")[0]}` : section === "Overview" ? "Good morning, Thandi" : pageTitle}</h1>
               <p>{pageSubtitle}</p>
             </div>
             <div className="heading-actions">
@@ -572,12 +573,19 @@ function App() {
                     <ArrowDownRight size={16} /> Export
                   </button>
                   <button type="button" className="button-primary" onClick={() => setShowNewMatter(true)}>
-                    <Plus size={17} /> New matter
+                    <Plus size={17} /> New engagement
                   </button>
                 </>
               )}
             </div>
           </div>
+
+          {isClientView && (
+            <div className="storage-warning" role="note">
+              <CircleHelp size={16} />
+              Demo only: this public preview has no sign-in or access controls. All records are fictional; do not enter real information.
+            </div>
+          )}
 
           {storageWarning && (
             <div className="storage-warning" role="status">
@@ -601,7 +609,7 @@ function App() {
                   onSectionChange={setSection}
                 />
               )}
-              {section === "Matters" && (
+              {section === "Engagements" && (
                 <MatterRegister
                   matters={filteredMatters}
                   statusFilter={statusFilter}
@@ -633,12 +641,22 @@ function App() {
             </>
           )}
 
-          {!isClientView && (
-            <footer className="page-footer">
-              <span><LockKeyhole size={13} /> Client-visible updates are published deliberately</span>
-              <button type="button" onClick={resetDemo}><LogOut size={13} /> Reset demo data</button>
-            </footer>
-          )}
+          <footer className="page-footer workspace-footer">
+            <span>
+              <LockKeyhole size={13} />
+              {isClientView ? "Fictional client preview · no authentication" : "Demonstration workspace · sample data only"}
+            </span>
+            <nav aria-label="Footer links">
+              <a href="#/">Firm website</a>
+              <a href="#/workspace">Employee workspace</a>
+              <a href="#/client-login">Client login demo</a>
+            </nav>
+            <span className="beyyond-credit">
+              Copyright © {new Date().getFullYear()}{" "}
+              <a href="https://beyyondtech.co.za/" target="_blank" rel="noreferrer">Beyyond Tech</a>. All rights reserved.
+            </span>
+            {!isClientView && <button type="button" onClick={resetDemo}><LogOut size={13} /> Reset demo data</button>}
+          </footer>
         </main>
       </div>
 
@@ -678,7 +696,7 @@ function Overview({
   onSectionChange,
 }: {
   matters: Matter[];
-  dueSoon: (MatterTask & { matter: Matter; lawyer: string })[];
+  dueSoon: (MatterTask & { matter: Matter; adviser: string })[];
   openTasksCount: number;
   onSelectMatter: (id: string) => void;
   onSectionChange: (section: AppSection) => void;
@@ -729,17 +747,17 @@ function Overview({
           <div className="attention-footer">
             <span><ClipboardList size={14} /> {openTasksCount} open tasks across the firm</span>
             <span className="attention-footer-dot" />
-            <span>{matters.filter((matter) => matter.status === "Awaiting client").length} awaiting client</span>
+            <span>{matters.filter((matter) => matter.status === "Awaiting records").length} awaiting records</span>
           </div>
         </section>
 
         <section className="journey-section" aria-labelledby="journey-title">
           <div className="section-title-row">
             <div>
-              <h2 id="journey-title">Matter journey</h2>
-              <p>Each matter's current point in the case journey.</p>
+              <h2 id="journey-title">Service workflow</h2>
+              <p>Each engagement's current point in its service workflow.</p>
             </div>
-            <span className="journey-total">{matters.length} matters</span>
+            <span className="journey-total">{matters.length} engagements</span>
           </div>
           <div className="stage-route">
             {stageCounts.map(({ stage, count }, index) => (
@@ -755,7 +773,7 @@ function Overview({
           </div>
           <div className="journey-note">
             <span className="journey-note-mark"><Sparkles size={14} /></span>
-            <span><strong>Progress, not paperwork.</strong> Each case has a next milestone, owner and update boundary.</span>
+            <span><strong>Progress, not paperwork.</strong> Each engagement has an owner, next step and clear client updates.</span>
           </div>
         </section>
       </div>
@@ -763,11 +781,11 @@ function Overview({
       <section className="register-section">
         <div className="section-title-row register-heading">
           <div>
-            <h2>Recent matters</h2>
-            <p>Latest activity across your assigned cases.</p>
+            <h2>Recent engagements</h2>
+            <p>Latest activity across your client services.</p>
           </div>
-          <button type="button" className="text-link" onClick={() => onSectionChange("Matters")}>
-            View matter register <ArrowRight size={14} />
+          <button type="button" className="text-link" onClick={() => onSectionChange("Engagements")}>
+            View engagement register <ArrowRight size={14} />
           </button>
         </div>
         <MatterTable matters={recentMatters} onSelectMatter={onSelectMatter} compact />
@@ -790,7 +808,7 @@ function MatterRegister({
   return (
     <section className="content-section">
       <div className="table-controls">
-        <div className="record-count">{matters.length} <span>matters</span></div>
+        <div className="record-count">{matters.length} <span>engagements</span></div>
         <label className="filter-select">
           <Filter size={15} />
           <span className="sr-only">Filter by status</span>
@@ -802,7 +820,7 @@ function MatterRegister({
         </label>
       </div>
       <MatterTable matters={matters} onSelectMatter={onSelectMatter} />
-      {matters.length === 0 && <div className="empty-state"><Search size={22} /><strong>No matching matters</strong><span>Try another search or status filter.</span></div>}
+      {matters.length === 0 && <div className="empty-state"><Search size={22} /><strong>No matching engagements</strong><span>Try another search or status filter.</span></div>}
     </section>
   );
 }
@@ -821,23 +839,23 @@ function MatterTable({
       <table className={`matter-table ${compact ? "matter-table-compact" : ""}`}>
         <thead>
           <tr>
-            <th scope="col">Matter</th>
+            <th scope="col">Engagement</th>
             <th scope="col">Client</th>
-            <th scope="col">Lead lawyer</th>
+            <th scope="col">Adviser</th>
             <th scope="col">Next milestone</th>
             <th scope="col">Status</th>
-            <th scope="col"><span className="sr-only">Open matter</span></th>
+            <th scope="col"><span className="sr-only">Open engagement</span></th>
           </tr>
         </thead>
         <tbody>
           {matters.map((matter) => (
             <tr key={matter.id} onClick={() => onSelectMatter(matter.id)} tabIndex={0} onKeyDown={(event) => event.key === "Enter" && onSelectMatter(matter.id)}>
-              <td data-label="Matter">
+              <td data-label="Engagement">
                 <span className="matter-name">{matter.title}</span>
-                <span className="matter-ref">{matter.reference} <span>·</span> {matter.area}</span>
+                <span className="matter-ref">{matter.reference} <span>·</span> {matter.service}</span>
               </td>
               <td data-label="Client"><span className="client-cell"><span className={`avatar avatar-${matter.clientInitials.charCodeAt(0) % 4}`}>{matter.clientInitials}</span>{matter.client}</span></td>
-              <td data-label="Lead lawyer"><span className="lawyer-cell"><span className="avatar avatar-small avatar-staff">{matter.lawyerInitials}</span>{matter.lawyer}</span></td>
+              <td data-label="Adviser"><span className="adviser-cell"><span className="avatar avatar-small avatar-staff">{matter.adviserInitials}</span>{matter.adviser}</span></td>
               <td data-label="Next milestone">
                 <span className="milestone-name">{matter.nextMilestone}</span>
                 <span className="milestone-date">{formatDate(matter.milestoneAt)}</span>
@@ -857,7 +875,7 @@ function TaskList({
   onToggle,
   onSelectMatter,
 }: {
-  tasks: (MatterTask & { matter: Matter; lawyer: string })[];
+  tasks: (MatterTask & { matter: Matter; adviser: string })[];
   onToggle: (matterId: string, taskId: string) => void;
   onSelectMatter: (id: string) => void;
 }) {
@@ -891,7 +909,7 @@ function TaskRow({
   onToggle,
   onOpenMatter,
 }: {
-  task: MatterTask & { matter: Matter; lawyer: string };
+  task: MatterTask & { matter: Matter; adviser: string };
   onToggle: () => void;
   onOpenMatter: () => void;
 }) {
@@ -907,7 +925,7 @@ function TaskRow({
       <span className={`task-due ${!task.done && new Date(task.dueAt) < new Date() ? "task-due-late" : ""}`}>
         <CalendarDays size={14} /> {task.done ? "Complete" : relativeDue(task.dueAt)}
       </span>
-      <span className="task-owner"><span className="avatar avatar-small avatar-staff">{task.matter.lawyerInitials}</span>{task.lawyer}</span>
+      <span className="task-owner"><span className="avatar avatar-small avatar-staff">{task.matter.adviserInitials}</span>{task.adviser}</span>
     </div>
   );
 }
@@ -962,40 +980,40 @@ function Reports({
   onExport,
 }: {
   matters: Matter[];
-  tasks: (MatterTask & { matter: Matter; lawyer: string })[];
+  tasks: (MatterTask & { matter: Matter; adviser: string })[];
   onExport: () => void;
 }) {
   const openMatters = matters.filter((matter) => matter.status !== "Completed");
-  const awaiting = matters.filter((matter) => matter.status === "Awaiting client").length;
+  const awaiting = matters.filter((matter) => matter.status === "Awaiting records").length;
   const completed = matters.filter((matter) => matter.status === "Completed").length;
   const overdue = tasks.filter((task) => !task.done && new Date(task.dueAt) < new Date()).length;
-  const byLawyer = Array.from(new Set(matters.map((matter) => matter.lawyer))).map((lawyer) => ({
-    lawyer,
-    matters: matters.filter((matter) => matter.lawyer === lawyer).length,
-    tasks: tasks.filter((task) => task.lawyer === lawyer && !task.done).length,
+  const byAdviser = Array.from(new Set(matters.map((matter) => matter.adviser))).map((adviser) => ({
+    adviser,
+    engagements: matters.filter((matter) => matter.adviser === adviser).length,
+    tasks: tasks.filter((task) => task.adviser === adviser && !task.done).length,
   }));
   return (
     <div className="reports-page content-section">
       <div className="report-summary">
-        <div><span>Open matters</span><strong>{openMatters.length}</strong><small>Across {new Set(openMatters.map((matter) => matter.area)).size} practice areas</small></div>
+        <div><span>Open engagements</span><strong>{openMatters.length}</strong><small>Across {new Set(openMatters.map((matter) => matter.service)).size} service lines</small></div>
         <div><span>Open tasks</span><strong>{tasks.filter((task) => !task.done).length}</strong><small>{overdue} past due</small></div>
-        <div><span>Awaiting client</span><strong>{awaiting}</strong><small>Information or instructions needed</small></div>
+        <div><span>Awaiting records</span><strong>{awaiting}</strong><small>Information or documents needed</small></div>
         <div><span>Completed</span><strong>{completed}</strong><small>In this synthetic sample</small></div>
       </div>
       <section className="report-table-section">
-        <div className="section-title-row"><div><h2>Workload by lawyer</h2><p>Current sample assignment counts.</p></div><button type="button" className="button-secondary" onClick={onExport}><ArrowDownRight size={15} /> Export CSV</button></div>
+        <div className="section-title-row"><div><h2>Workload by adviser</h2><p>Current sample assignment counts.</p></div><button type="button" className="button-secondary" onClick={onExport}><ArrowDownRight size={15} /> Export CSV</button></div>
         <div className="workload-table">
-          {byLawyer.map((row) => (
-            <div className="workload-row" key={row.lawyer}>
-              <span className="lawyer-cell"><span className="avatar avatar-small avatar-staff">{initials(row.lawyer)}</span>{row.lawyer}</span>
-              <span>{row.matters} matters</span>
+          {byAdviser.map((row) => (
+            <div className="workload-row" key={row.adviser}>
+              <span className="adviser-cell"><span className="avatar avatar-small avatar-staff">{initials(row.adviser)}</span>{row.adviser}</span>
+              <span>{row.engagements} engagements</span>
               <span>{row.tasks} open tasks</span>
-              <span className="workload-bar"><i style={{ width: `${Math.min(100, row.matters / Math.max(1, matters.length) * 100)}%` }} /></span>
+              <span className="workload-bar"><i style={{ width: `${Math.min(100, row.engagements / Math.max(1, matters.length) * 100)}%` }} /></span>
             </div>
           ))}
         </div>
       </section>
-      <p className="report-disclaimer"><CircleHelp size={14} /> This is a lightweight operational summary, not a financial or legal report.</p>
+      <p className="report-disclaimer"><CircleHelp size={14} /> This is a lightweight operational summary, not a financial statement or tax report.</p>
     </div>
   );
 }
@@ -1009,7 +1027,7 @@ function ClientPortal({
 }) {
   const [activeMatterId, setActiveMatterId] = useState("");
   if (!matters.length) {
-    return <div className="empty-state portal-empty"><BriefcaseBusiness size={24} /><strong>No matters in this preview</strong><span>Ask your legal team if you expected to see a case here.</span></div>;
+    return <div className="empty-state portal-empty"><BriefcaseBusiness size={24} /><strong>No engagements in this preview</strong><span>Contact the firm if you expected to see a service here.</span></div>;
   }
   const matter = matters.find((item) => item.id === activeMatterId) ?? matters[0];
   const updates = matter.updates;
@@ -1017,7 +1035,7 @@ function ClientPortal({
     <div className="portal-layout">
       <section className="portal-case">
         {matters.length > 1 && (
-          <div className="portal-matter-switcher" role="group" aria-label="Choose a matter">
+          <div className="portal-matter-switcher" role="group" aria-label="Choose a service">
             {matters.map((item) => (
               <button
                 type="button"
@@ -1033,14 +1051,14 @@ function ClientPortal({
         )}
         <div className="portal-case-heading">
           <div>
-            <span className="portal-reference">{matter.reference} <span>·</span> {matter.area}</span>
+            <span className="portal-reference">{matter.reference} <span>·</span> {matter.service}</span>
             <h2>{matter.title}</h2>
-            <p>Your matter is being handled by {matter.lawyer}.</p>
+            <p>Your service is being coordinated by {matter.adviser}.</p>
           </div>
           <StatusPill status={matter.status} />
         </div>
         <div className="portal-progress">
-          <div className="portal-progress-label"><span>Case progress</span><strong>{matter.progress}%</strong></div>
+          <div className="portal-progress-label"><span>Service progress</span><strong>{matter.progress}%</strong></div>
           <div className="progress-track"><span style={{ width: `${matter.progress}%` }} /></div>
           <div className="portal-milestone"><span>Next milestone</span><strong>{matter.nextMilestone}</strong><small>Expected {formatDate(matter.milestoneAt, { weekday: "short", month: "short", day: "numeric" })}</small></div>
         </div>
@@ -1054,11 +1072,11 @@ function ClientPortal({
             );
           })}
         </div>
-        <div className="portal-safe-note"><LockKeyhole size={15} /> This view contains updates your legal team has chosen to share.</div>
-        <button type="button" className="portal-detail-link" onClick={() => onSelectMatter(matter.id)}>View case details <ArrowRight size={15} /></button>
+        <div className="portal-safe-note"><LockKeyhole size={15} /> Sample updates shown for demonstration only.</div>
+        <button type="button" className="portal-detail-link" onClick={() => onSelectMatter(matter.id)}>View service details <ArrowRight size={15} /></button>
       </section>
       <section className="portal-updates">
-        <div className="section-title-row"><div><h2>Updates from your team</h2><p>Latest information about your matter.</p></div><span className="updates-count">{updates.length}</span></div>
+        <div className="section-title-row"><div><h2>Updates from your team</h2><p>Latest information about your services.</p></div><span className="updates-count">{updates.length}</span></div>
         {updates.length ? (
           <div className="portal-update-list">
             {updates.map((update) => (
@@ -1071,7 +1089,7 @@ function ClientPortal({
         ) : (
           <div className="empty-inline"><MessageSquareText size={17} /> Your team has not posted an update yet.</div>
         )}
-        <div className="portal-contact"><span className="avatar avatar-lime">{matter.lawyerInitials}</span><span><strong>{matter.lawyer}</strong><small>Your legal team</small></span><button type="button" onClick={() => setSupportToast()}>Contact team</button></div>
+        <div className="portal-contact"><span className="avatar avatar-lime">{matter.adviserInitials}</span><span><strong>{matter.adviser}</strong><small>Your accounting team</small></span><button type="button" onClick={() => setSupportToast()}>Contact team</button></div>
       </section>
     </div>
   );
@@ -1102,23 +1120,23 @@ function MatterDetail({
       <aside ref={dialogRef} className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabIndex={-1}>
         <div className="detail-topbar">
           <span className="detail-ref">{matter.reference}</span>
-          <button type="button" className="icon-button" aria-label="Close matter details" onClick={onClose}><X size={18} /></button>
+          <button type="button" className="icon-button" aria-label="Close engagement details" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="detail-heading">
-          <div className="detail-title-row"><StatusPill status={matter.status} /> <span>{matter.area}</span></div>
+          <div className="detail-title-row"><StatusPill status={matter.status} /> <span>{matter.service}</span></div>
           <h2 id="detail-title">{matter.title}</h2>
-          <p>Opened for <strong>{matter.client}</strong></p>
+          <p>Client: <strong>{matter.client}</strong></p>
         </div>
         <div className="detail-scroll">
           <div className="detail-facts">
-            <div><span>Lead lawyer</span><strong><span className="avatar avatar-small avatar-staff">{matter.lawyerInitials}</span>{matter.lawyer}</strong></div>
+            <div><span>Adviser</span><strong><span className="avatar avatar-small avatar-staff">{matter.adviserInitials}</span>{matter.adviser}</strong></div>
             <div><span>Next milestone</span><strong>{matter.nextMilestone}</strong><small>{formatDate(matter.milestoneAt, { weekday: "short", month: "short", day: "numeric" })}</small></div>
             {!clientMode && (
-              <label className="status-control"><span>Case status</span><span className="status-select"><select value={matter.status} onChange={(event) => onStatusChange(event.target.value as MatterStatus)}>{statuses.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={14} /></span></label>
+              <label className="status-control"><span>Engagement status</span><span className="status-select"><select value={matter.status} onChange={(event) => onStatusChange(event.target.value as MatterStatus)}>{statuses.map((status) => <option key={status}>{status}</option>)}</select><ChevronDown size={14} /></span></label>
             )}
           </div>
           <section className="detail-section">
-            <div className="detail-section-heading"><h3>Case journey</h3><span>{matter.progress}%</span></div>
+            <div className="detail-section-heading"><h3>Service progress</h3><span>{matter.progress}%</span></div>
             <div className="detail-progress"><span style={{ width: `${matter.progress}%` }} /></div>
             <div className="detail-stages">{stages.map((stage, index) => <span className={index <= stages.indexOf(matter.stage) ? "detail-stage-active" : ""} key={stage}>{stage}</span>)}</div>
           </section>
@@ -1154,7 +1172,7 @@ function MatterDetail({
         </div>
         <div className="detail-footer">
           <span><Clock3 size={13} /> Last updated {formatDate(matter.lastTouched)}</span>
-          {clientMode && <span><LockKeyhole size={13} /> Client-safe view</span>}
+          {clientMode && <span><LockKeyhole size={13} /> Demo preview</span>}
         </div>
       </aside>
     </div>
@@ -1172,21 +1190,21 @@ function NewMatterDialog({
   const minDate = new Date().toISOString().slice(0, 10);
   return (
     <div className="overlay overlay-center" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section ref={dialogRef} className="form-dialog" role="dialog" aria-modal="true" aria-labelledby="new-matter-title" tabIndex={-1}>
+      <section ref={dialogRef} className="form-dialog" role="dialog" aria-modal="true" aria-labelledby="new-engagement-title" tabIndex={-1}>
         <div className="dialog-heading">
-          <div><span className="dialog-icon"><BriefcaseBusiness size={18} /></span><span><h2 id="new-matter-title">Create a matter</h2><small>Demo data only · saved in this browser</small></span></div>
+          <div><span className="dialog-icon"><BriefcaseBusiness size={18} /></span><span><h2 id="new-engagement-title">Create an engagement</h2><small>Demo data only · saved in this browser</small></span></div>
           <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={18} /></button>
         </div>
         <form onSubmit={onSubmit}>
-          <label className="form-field"><span>Matter name</span><input name="title" placeholder="e.g. Commercial lease advice" required autoFocus data-autofocus /></label>
+          <label className="form-field"><span>Service</span><input name="title" placeholder="e.g. Monthly bookkeeping" required autoFocus data-autofocus /></label>
           <label className="form-field"><span>Client or organization</span><input name="client" placeholder="Enter a demo client name" required /></label>
           <div className="form-row">
-            <label className="form-field"><span>Practice area</span><select name="area"><option>Commercial</option><option>Property</option><option>Employment</option><option>Private client</option><option>General</option></select></label>
-            <label className="form-field"><span>Lead lawyer</span><select name="lawyer">{lawyers.map((lawyer) => <option key={lawyer}>{lawyer}</option>)}</select></label>
+            <label className="form-field"><span>Service line</span><select name="service"><option>Accounting</option><option>Bookkeeping</option><option>Tax</option><option>Payroll</option><option>Financial reporting</option><option>Business advisory</option></select></label>
+            <label className="form-field"><span>Adviser</span><select name="adviser">{advisers.map((adviser) => <option key={adviser}>{adviser}</option>)}</select></label>
           </div>
-          <label className="form-field"><span>Next milestone date</span><input type="date" name="due" min={minDate} required /></label>
-          <div className="dialog-warning"><ShieldCheck size={15} /> Do not enter real client, privileged, or confidential information.</div>
-          <div className="dialog-actions"><button type="button" className="button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="button-primary"><Plus size={16} /> Create matter</button></div>
+          <label className="form-field"><span>Next due date</span><input type="date" name="due" min={minDate} required /></label>
+          <div className="dialog-warning"><ShieldCheck size={15} /> Do not enter real client, financial, or confidential information.</div>
+          <div className="dialog-actions"><button type="button" className="button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="button-primary"><Plus size={16} /> Create engagement</button></div>
         </form>
       </section>
     </div>
@@ -1229,6 +1247,22 @@ function UpdateDialog({
 function StatusPill({ status }: { status: MatterStatus }) {
   const className = status.toLowerCase().replaceAll(" ", "-");
   return <span className={`status-pill status-${className}`}><span />{status}</span>;
+}
+
+function App() {
+  const [route, setRoute] = useState(() => window.location.hash);
+
+  useEffect(() => {
+    const updateRoute = () => setRoute(window.location.hash);
+    window.addEventListener("hashchange", updateRoute);
+    return () => window.removeEventListener("hashchange", updateRoute);
+  }, []);
+
+  if (route === "#/workspace" || route === "#/client-login") {
+    return <WorkspaceApp key={route} initialClientView={route === "#/client-login"} />;
+  }
+
+  return <LandingPage />;
 }
 
 export default App;

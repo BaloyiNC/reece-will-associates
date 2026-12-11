@@ -1,11 +1,11 @@
 export type MatterStatus =
   | "Active"
-  | "Awaiting client"
+  | "Awaiting records"
   | "In review"
   | "On hold"
   | "Completed";
 
-export type AppSection = "Overview" | "Matters" | "Tasks" | "Client updates" | "Reports";
+export type AppSection = "Overview" | "Engagements" | "Tasks" | "Client updates" | "Reports";
 
 export interface MatterTask {
   id: string;
@@ -27,9 +27,9 @@ export interface Matter {
   title: string;
   client: string;
   clientInitials: string;
-  area: string;
-  lawyer: string;
-  lawyerInitials: string;
+  service: string;
+  adviser: string;
+  adviserInitials: string;
   status: MatterStatus;
   stage: string;
   nextMilestone: string;
