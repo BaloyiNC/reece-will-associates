@@ -16,6 +16,18 @@ npm run build
 npm run preview
 ```
 
+## Publish a client preview
+
+The GitHub Actions workflow builds and publishes the site to GitHub Pages whenever
+you push to `main`. In the repository settings, set **Pages → Build and deployment
+→ Source** to **GitHub Actions**. After the first successful workflow run, the
+preview will be available at:
+
+https://baloyinc.github.io/reece-will-associates/
+
+The Vite base path is configured for this repository's Pages URL. If the repository
+name changes, update `base` in `vite.config.ts` to match the new project path.
+
 ## Demo walkthrough
 
 1. Use **Overview** to scan upcoming work and follow the matter journey.
